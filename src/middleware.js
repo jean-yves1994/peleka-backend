@@ -16,13 +16,22 @@ function getAllowedOrigin(request) {
     return origin;
   }
 
-  if (
-    origin === 'http://localhost:3000' ||
-    origin === 'http://localhost:3001' ||
-    origin === 'http://127.0.0.1:3000' ||
-    origin === 'http://127.0.0.1:3001'
-  ) {
-    return origin;
+  // Flutter Web and other local development servers use dynamic ports.
+  // Allow HTTP origins only when the hostname is an exact loopback host.
+  try {
+    const url = new URL(origin);
+    const isLocalhost =
+      url.origin === origin &&
+      url.protocol === 'http:' &&
+      (url.hostname === 'localhost' ||
+        url.hostname === '127.0.0.1' ||
+        url.hostname === '[::1]');
+
+    if (isLocalhost) {
+      return origin;
+    }
+  } catch {
+    return null;
   }
 
   return null;
