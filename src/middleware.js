@@ -47,7 +47,7 @@ function applyCors(response, origin) {
   );
   response.headers.set(
     'Access-Control-Allow-Headers',
-    'Content-Type, Authorization, X-Requested-With, Accept'
+    'Content-Type, Authorization, X-Requested-With, Accept, ngrok-skip-browser-warning'
   );
   response.headers.set('Access-Control-Max-Age', '86400');
   response.headers.append('Vary', 'Origin');
