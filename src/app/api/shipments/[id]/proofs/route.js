@@ -7,6 +7,7 @@ const { created, ok } = require('@/lib/response');
 const { NotFoundError, ForbiddenError, BadRequestError } = require('@/lib/errors');
 const { withHandler } = require('@/lib/route-helpers');
 const { logAudit } = require('@/lib/audit');
+const { assertRiderAtShipmentLocation } = require('@/lib/geofence');
 
 exports.dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ const DELIVERY_STATUSES = new Set(['picked_up', 'in_transit', 'out_for_delivery'
 exports.POST = withHandler(async (request, { params }) => {
   const user = await requireAuth(request);
   const { rows } = await query(
-    `SELECT id, rider_id, customer_id, status FROM shipments WHERE id=$1`,
+    `SELECT id, rider_id, customer_id, status, pickup_lat, pickup_lng, delivery_lat, delivery_lng FROM shipments WHERE id=$1`,
     [params.id]
   );
   const s = rows[0];
@@ -36,6 +37,8 @@ exports.POST = withHandler(async (request, { params }) => {
   let kind;
   let lat;
   let lng;
+  let accuracy_m;
+  let location_timestamp;
   let blobUrl = null;
   let blobPathname = null;
 
@@ -62,14 +65,21 @@ exports.POST = withHandler(async (request, { params }) => {
 
     const latValue = form.get('lat');
     const lngValue = form.get('lng');
+    const accuracyValue = form.get('accuracy_m');
+    const timestampValue = form.get('location_timestamp');
     if (latValue !== null && latValue !== '') lat = Number(latValue);
     if (lngValue !== null && lngValue !== '') lng = Number(lngValue);
+    if (accuracyValue !== null && accuracyValue !== '') accuracy_m = Number(accuracyValue);
+    if (timestampValue !== null && timestampValue !== '') location_timestamp = String(timestampValue);
 
     if (lat !== undefined && (!Number.isFinite(lat) || lat < -90 || lat > 90)) {
       throw new BadRequestError('Invalid latitude');
     }
     if (lng !== undefined && (!Number.isFinite(lng) || lng < -180 || lng > 180)) {
       throw new BadRequestError('Invalid longitude');
+    }
+    if (isRider) {
+      assertRiderAtShipmentLocation(s, { lat, lng, accuracy_m, location_timestamp }, kind === 'pickup_photo' ? 'pickup' : 'delivery');
     }
 
     const file = form.get('file');
