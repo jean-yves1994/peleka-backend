@@ -37,6 +37,7 @@ exports.POST = withHandler(async (request, { params }) => {
   let lat;
   let lng;
   let blobUrl = null;
+  let blobPathname = null;
 
   if (contentType.toLowerCase().startsWith('multipart/form-data')) {
     const form = await request.formData();
@@ -94,6 +95,7 @@ exports.POST = withHandler(async (request, { params }) => {
     const pathname = `shipments/${s.id}/proofs/${kind}/${crypto.randomUUID()}.${ext}`;
     const blob = await saveBufferToStorage(buf, mime_type, ext, pathname);
     blobUrl = blob.url;
+    blobPathname = blob.pathname;
     file_url = blob.url;
     file_size = buf.length;
   } else {
@@ -119,7 +121,7 @@ exports.POST = withHandler(async (request, { params }) => {
       entityId: s.id,
     });
 
-    return created({ ...proof, file_url: privateFileUrl(request, blob.pathname) });
+    return created({ ...proof, file_url: privateFileUrl(request, blobPathname) });
   } catch (error) {
     // Avoid leaving an orphaned Blob when the DB insert fails.
     if (blobUrl) {
