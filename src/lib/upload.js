@@ -5,8 +5,6 @@ const { BadRequestError } = require('./errors');
 const MAX_MB = Number(process.env.MAX_UPLOAD_MB || 4);
 const MAX_BYTES = MAX_MB * 1024 * 1024;
 
-// Proofs are images only. Signature, ID photos, PDFs and arbitrary files are
-// intentionally not supported in the current Peleka flow.
 const ALLOWED = new Set([
   'image/jpeg',
   'image/jpg',
@@ -29,17 +27,11 @@ async function readFileFromRequest(request) {
   if (!ALLOWED.has(mimeType)) {
     throw new BadRequestError(`Unsupported content type: ${mimeType || 'unknown'}`);
   }
-  if (size <= 0) {
-    throw new BadRequestError('Uploaded file is empty');
-  }
-  if (size > MAX_BYTES) {
-    throw new BadRequestError(`File too large (max ${MAX_MB}MB)`);
-  }
+  if (size <= 0) throw new BadRequestError('Uploaded file is empty');
+  if (size > MAX_BYTES) throw new BadRequestError(`File too large (max ${MAX_MB}MB)`);
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  if (buffer.length > MAX_BYTES) {
-    throw new BadRequestError(`File too large (max ${MAX_MB}MB)`);
-  }
+  if (buffer.length > MAX_BYTES) throw new BadRequestError(`File too large (max ${MAX_MB}MB)`);
 
   return {
     buffer,
@@ -50,7 +42,7 @@ async function readFileFromRequest(request) {
 }
 
 async function saveBufferToStorage(buffer, mimeType, ext, pathname) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.VERCEL_OIDC_TOKEN) {
     throw new Error('BLOB_READ_WRITE_TOKEN is not configured');
   }
   if (!ALLOWED.has(String(mimeType || '').toLowerCase())) {
@@ -59,20 +51,23 @@ async function saveBufferToStorage(buffer, mimeType, ext, pathname) {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
     throw new BadRequestError('Uploaded file is empty');
   }
-  if (buffer.length > MAX_BYTES) {
-    throw new BadRequestError(`File too large (max ${MAX_MB}MB)`);
-  }
+  if (buffer.length > MAX_BYTES) throw new BadRequestError(`File too large (max ${MAX_MB}MB)`);
 
   const finalExt = ext || mimeToExt(mimeType);
   if (!finalExt) throw new BadRequestError('Unsupported image type');
 
   const finalPath = pathname || `uploads/proofs/${crypto.randomUUID()}.${finalExt}`;
-
   return put(finalPath, buffer, {
-    access: 'public',
+    access: 'private',
     contentType: mimeType,
     addRandomSuffix: false,
   });
+}
+
+function privateFileUrl(request, pathname) {
+  const url = new URL('/api/uploads/file', request.url);
+  url.searchParams.set('pathname', pathname);
+  return url.toString();
 }
 
 function mimeToExt(mime) {
@@ -89,6 +84,7 @@ function mimeToExt(mime) {
 module.exports = {
   readFileFromRequest,
   saveBufferToStorage,
+  privateFileUrl,
   mimeToExt,
   MAX_MB,
 };
