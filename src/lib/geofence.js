@@ -42,7 +42,7 @@ function assertRiderAtShipmentLocation(shipment, location, locationType) {
       !Number.isFinite(lng) || lng < -180 || lng > 180) {
     throw new BadRequestError('A fresh GPS location is required to confirm this step.');
   }
-  if (!Number.isFinite(accuracy) || accuracy <= 0) {
+  if (!Number.isFinite(accuracy) || accuracy < 0) {
     throw new BadRequestError('GPS accuracy is unavailable. Please enable precise location and try again.');
   }
 
