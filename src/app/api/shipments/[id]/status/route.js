@@ -7,6 +7,7 @@ const { NotFoundError, ForbiddenError, ConflictError, BadRequestError } = requir
 const { withHandler } = require('@/lib/route-helpers');
 const { logAudit } = require('@/lib/audit');
 const { notify } = require('@/lib/notifications');
+const { assertRiderAtShipmentLocation } = require('@/lib/geofence');
 
 exports.dynamic = 'force-dynamic';
 const TRANSITIONS = {
@@ -30,6 +31,13 @@ exports.PATCH = withHandler(async (request, { params }) => {
     const allowed = TRANSITIONS[s.status];
     if (!allowed || !allowed.has(body.status)) throw new ConflictError(`Illegal transition: ${s.status} → ${body.status}`);
 
+    if (isAssignedRider && body.status === 'picked_up') {
+      assertRiderAtShipmentLocation(s, body, 'pickup');
+    }
+    if (isAssignedRider && body.status === 'delivered') {
+      assertRiderAtShipmentLocation(s, body, 'delivery');
+    }
+
     if (body.status === 'picked_up') {
       const p = await client.query(`SELECT 1 FROM shipment_proofs WHERE shipment_id=$1 AND kind='pickup_photo' LIMIT 1`, [s.id]);
       if (p.rowCount === 0) throw new BadRequestError('Pickup photo proof is required before confirming pickup');
@@ -52,7 +60,7 @@ exports.PATCH = withHandler(async (request, { params }) => {
     await client.query(
       `INSERT INTO shipment_status_history (shipment_id, from_status, to_status, changed_by, note, lat, lng)
        VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [s.id, s.status, body.status, user.id, body.note || null, body.lat || null, body.lng || null]
+      [s.id, s.status, body.status, user.id, body.note || null, body.lat ?? null, body.lng ?? null]
     );
     if (body.status === 'delivered') {
       await client.query(`UPDATE rider_profiles SET completed_jobs=completed_jobs+1 WHERE user_id=$1`, [s.rider_id]);

@@ -3,6 +3,7 @@ const { requireAuth } = require('@/lib/auth');
 const { ok } = require('@/lib/response');
 const { NotFoundError, ForbiddenError } = require('@/lib/errors');
 const { withHandler } = require('@/lib/route-helpers');
+const { privateFileUrl } = require('@/lib/upload');
 
 exports.dynamic = 'force-dynamic';
 exports.GET = withHandler(async (request, { params }) => {
@@ -24,7 +25,12 @@ exports.GET = withHandler(async (request, { params }) => {
              FROM users WHERE id=$1`, [shipment.customer_id]),
   ]);
   return ok({
-    shipment, status_history: history.rows, proofs: proofs.rows,
+    shipment, status_history: history.rows, proofs: proofs.rows.map((proof) => ({
+      ...proof,
+      file_url: proof.file_url && proof.file_url.includes('.private.blob.vercel-storage.com/')
+        ? privateFileUrl(request, new URL(proof.file_url).pathname.slice(1))
+        : proof.file_url,
+    })),
     rating: rating.rows[0] || null, payments: payments.rows,
     customer_billing: customer.rows[0] || null,
   });
