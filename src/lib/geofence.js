@@ -5,6 +5,11 @@ const DEFAULT_RADIUS_METERS = 150;
 const DEFAULT_MAX_ACCURACY_METERS = 50;
 const DEFAULT_MAX_AGE_SECONDS = 30;
 
+function positiveSetting(name, fallback, max) {
+  const parsed = Number(process.env[name]);
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= max ? parsed : fallback;
+}
+
 function distanceMeters(lat1, lng1, lat2, lng2) {
   const rad = (v) => (v * Math.PI) / 180;
   const dLat = rad(lat2 - lat1);
@@ -46,7 +51,7 @@ function assertRiderAtShipmentLocation(shipment, location, locationType) {
     throw new BadRequestError('GPS accuracy is unavailable. Please enable precise location and try again.');
   }
 
-  const maxAccuracy = Number(process.env.RIDER_GEOFENCE_MAX_ACCURACY_METERS || DEFAULT_MAX_ACCURACY_METERS);
+  const maxAccuracy = positiveSetting('RIDER_GEOFENCE_MAX_ACCURACY_METERS', DEFAULT_MAX_ACCURACY_METERS, 500);
   if (accuracy > maxAccuracy) {
     throw new BadRequestError(
       `GPS accuracy is too low (${Math.round(accuracy)}m). Move to an open area and retry.`
@@ -57,12 +62,12 @@ function assertRiderAtShipmentLocation(shipment, location, locationType) {
     throw new BadRequestError('GPS timestamp is missing. Please refresh your location and try again.');
   }
   const ageSeconds = (Date.now() - capturedAt) / 1000;
-  const maxAge = Number(process.env.RIDER_GEOFENCE_MAX_AGE_SECONDS || DEFAULT_MAX_AGE_SECONDS);
+  const maxAge = positiveSetting('RIDER_GEOFENCE_MAX_AGE_SECONDS', DEFAULT_MAX_AGE_SECONDS, 300);
   if (ageSeconds < -5 || ageSeconds > maxAge) {
     throw new BadRequestError('Your GPS location is outdated. Refresh your location and try again.');
   }
 
-  const radius = Number(process.env.RIDER_GEOFENCE_RADIUS_METERS || DEFAULT_RADIUS_METERS);
+  const radius = positiveSetting('RIDER_GEOFENCE_RADIUS_METERS', DEFAULT_RADIUS_METERS, 1000);
   const distance = distanceMeters(lat, lng, targetLat, targetLng);
 
   // Account for the reported GPS uncertainty: the full accuracy circle must
