@@ -1,21 +1,9 @@
 /**
  * POST /api/uploads
  *
- * Stores a file in Vercel Blob and returns its public URL. Replaces the old
- * local-disk implementation, which silently lost files on Vercel because the
- * serverless filesystem is ephemeral — proof photos vanished between requests.
- *
- * Server upload (file → this function → Blob). Simple, no token handshake.
- * The tradeoff: a Vercel-hosted function caps the request body at 4.5 MB, so
- * the rider app compresses photos before sending. We enforce the ceiling here
- * too and return a clear error rather than a truncated upload.
- *
- * Auth: any signed-in user. Riders post proof photos; customers post
- * complaint attachments.
- *
- * Env:
- *   BLOB_READ_WRITE_TOKEN   auto-added when you create the Blob store
- *                           (or use OIDC by connecting the store to the project)
+ * Authenticated server-side upload to a private Vercel Blob store.
+ * The returned URL points back to our authenticated delivery route; never
+ * expose the private Blob URL as a browser/client URL.
  */
 const { put } = require('@vercel/blob');
 const crypto = require('crypto');
@@ -24,12 +12,11 @@ const { ok } = require('@/lib/response');
 const { BadRequestError, AppError } = require('@/lib/errors');
 const { withHandler } = require('@/lib/route-helpers');
 const { logAudit } = require('@/lib/audit');
+const { privateFileUrl } = require('@/lib/upload');
 
 exports.dynamic = 'force-dynamic';
 
-// Vercel caps serverless request bodies at 4.5 MB. Stay under it.
-const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
-
+const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED = new Set([
   'image/jpeg',
   'image/jpg',
@@ -38,7 +25,6 @@ const ALLOWED = new Set([
   'image/heic',
   'application/pdf',
 ]);
-
 const EXT = {
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
@@ -87,8 +73,6 @@ exports.POST = withHandler(async (request) => {
   }
   if (size === 0) throw new BadRequestError('File is empty');
 
-  // Foldered by purpose + date so the store stays browsable, and suffixed with
-  // random bytes so two riders uploading at once can never collide.
   const purpose = String(form.get('purpose') || 'proof')
     .replace(/[^a-z0-9_-]/gi, '')
     .slice(0, 24) || 'proof';
@@ -100,9 +84,8 @@ exports.POST = withHandler(async (request) => {
   let blob;
   try {
     blob = await put(pathname, file, {
-      access: 'public',
+      access: 'private',
       contentType,
-      // We already made the name unique; keep the URL predictable.
       addRandomSuffix: false,
     });
   } catch (e) {
@@ -119,14 +102,14 @@ exports.POST = withHandler(async (request) => {
     action: 'upload.created',
     entityType: 'upload',
     entityId: null,
-    data: { pathname, size, content_type: contentType, purpose },
+    data: { pathname: blob.pathname, size, content_type: contentType, purpose },
   });
 
-  // Shape matches what the apps already expect from the old endpoint.
+  const fileUrl = privateFileUrl(request, blob.pathname);
   return ok({
-    url: blob.url,
-    file_url: blob.url,
-    download_url: blob.downloadUrl || blob.url,
+    url: fileUrl,
+    file_url: fileUrl,
+    download_url: fileUrl,
     pathname: blob.pathname,
     mime_type: contentType,
     file_size: size,
