@@ -128,6 +128,18 @@ const createRiderSchema = z.object({
   license_number: z.string().max(64).optional(),
   national_id: z.string().max(64).optional(),
 });
+const updateRiderSchema = z.object({
+  email: email.optional(),
+  phone: phone.optional(),
+  full_name: z.string().trim().min(2).max(160).optional(),
+  vehicle_type: z.string().min(2).max(40).optional(),
+  vehicle_plate: z.string().max(32).nullable().optional(),
+  license_number: z.string().max(64).nullable().optional(),
+  national_id: z.string().max(64).nullable().optional(),
+}).refine((value) => Object.values(value).some((item) => item !== undefined), {
+  message: "Provide at least one rider field to update",
+});
+
 const updateRiderStatusSchema = z.object({
   status: z.enum([
     "pending_approval",
@@ -314,6 +326,7 @@ module.exports = {
   googleAuthSchema,
   updateProfileSchema,
   createRiderSchema,
+  updateRiderSchema,
   updateRiderStatusSchema,
   riderLocationSchema,
   quoteShipmentSchema,
