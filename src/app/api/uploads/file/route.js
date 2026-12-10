@@ -51,8 +51,9 @@ exports.GET = withHandler(async (request) => {
     const { rows: complaintRows } = await query(
       `SELECT 1 FROM complaints
         WHERE position($1 in attachments::text) > 0
+         OR position($2 in attachments::text) > 0
         LIMIT 1`,
-      [pathname]
+      [pathname, encodeURIComponent(pathname)]
     );
     authorized = complaintRows.length > 0;
   }
@@ -74,7 +75,6 @@ exports.GET = withHandler(async (request) => {
     status: 200,
     headers: {
       'Content-Type': result.blob.contentType || 'application/octet-stream',
-      'Content-Length': String(result.blob.size || ''),
       'Content-Disposition': 'inline',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
