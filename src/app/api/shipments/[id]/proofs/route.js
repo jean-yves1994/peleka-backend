@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { del } = require('@vercel/blob');
 const { query } = require('@/lib/db');
 const { requireAuth } = require('@/lib/auth');
-const { saveBufferToStorage, mimeToExt, MAX_MB } = require('@/lib/upload');
+const { saveBufferToStorage, privateFileUrl, mimeToExt, MAX_MB } = require('@/lib/upload');
 const { created, ok } = require('@/lib/response');
 const { NotFoundError, ForbiddenError, BadRequestError } = require('@/lib/errors');
 const { withHandler } = require('@/lib/route-helpers');
@@ -119,7 +119,7 @@ exports.POST = withHandler(async (request, { params }) => {
       entityId: s.id,
     });
 
-    return created(proof);
+    return created({ ...proof, file_url: privateFileUrl(request, blob.pathname) });
   } catch (error) {
     // Avoid leaving an orphaned Blob when the DB insert fails.
     if (blobUrl) {
@@ -151,5 +151,10 @@ exports.GET = withHandler(async (request, { params }) => {
      ORDER BY captured_at ASC`,
     [params.id]
   );
-  return ok(rows);
+  return ok(rows.map((proof) => ({
+    ...proof,
+    file_url: proof.file_url && proof.file_url.includes('.private.blob.vercel-storage.com/')
+      ? privateFileUrl(request, new URL(proof.file_url).pathname.slice(1))
+      : proof.file_url,
+  })));
 });
