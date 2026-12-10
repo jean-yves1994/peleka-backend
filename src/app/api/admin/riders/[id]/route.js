@@ -56,7 +56,7 @@ exports.PATCH = withHandler(async (request, { params }) => {
     if (userSets.length) {
       userValues.push(params.id);
       const updated = await client.query(
-        `UPDATE users SET ${userSets.join(', ')}, updated_at = NOW()
+        `UPDATE users SET ${userSets.join(', ')}
           WHERE id = $${userValues.length} AND role = 'rider' AND deleted_at IS NULL
           RETURNING id`,
         userValues
