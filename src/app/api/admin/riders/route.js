@@ -46,7 +46,7 @@ exports.GET = withHandler(async (request) => {
   const listParams = [...params, pageSize, offset];
   const { rows } = await query(
     `SELECT u.id, u.email, u.phone, u.full_name, u.status AS account_status,
-            u.created_at, u.last_login_at, rp.status, rp.vehicle_type, rp.vehicle_plate,
+            u.created_at, u.last_login_at, rp.status, rp.vehicle_type, rp.vehicle_plate, rp.license_number, rp.national_id,
             rp.rating_avg, rp.rating_count, rp.completed_jobs,
             rp.current_lat, rp.current_lng, rp.last_location_at
        FROM users u LEFT JOIN rider_profiles rp ON rp.user_id=u.id
