@@ -203,6 +203,8 @@ const shipmentStatusUpdateSchema = z.object({
   note: z.string().max(500).optional(),
   lat: lat.optional(),
   lng: lng.optional(),
+  accuracy_m: z.number().positive().max(1000).optional(),
+  location_timestamp: z.string().datetime().optional(),
 });
 const cancelShipmentSchema = z.object({
   reason: z.string().trim().min(2).max(500),
