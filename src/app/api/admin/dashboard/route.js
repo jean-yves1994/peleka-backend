@@ -26,7 +26,9 @@ exports.GET = withHandler(async (request) => {
       COUNT(*) FILTER (WHERE status='approved')::int AS approved,
       COUNT(*) FILTER (WHERE status='pending_approval')::int AS pending_approval,
       COUNT(*) FILTER (WHERE status='suspended')::int AS suspended FROM rider_profiles\`),
-    query(\`SELECT id, tracking_number, status, created_at FROM shipments ORDER BY created_at DESC LIMIT 10\`),
+    query(isAdmin
+      ? \`SELECT id, tracking_number, status, total_price, currency, created_at FROM shipments ORDER BY created_at DESC LIMIT 10\`
+      : \`SELECT id, tracking_number, status, created_at FROM shipments ORDER BY created_at DESC LIMIT 10\`),
     query(\`SELECT status::text AS status, COUNT(*)::int AS count FROM shipments GROUP BY status\`),
     isAdmin ? query(\`SELECT COALESCE(SUM(total_price),0)::numeric(14,2) AS revenue_total,
       COALESCE(SUM(total_price) FILTER (WHERE delivered_at >= NOW() - INTERVAL '30 days'),0)::numeric(14,2) AS revenue_30d,
