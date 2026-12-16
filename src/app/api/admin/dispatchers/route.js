@@ -54,7 +54,7 @@ exports.POST = withHandler(async (request) => {
     throw new BadRequestError('Temporary password must be at least 8 characters and include a letter and a number.');
   }
   const duplicate = await query(
-    `SELECT 1 FROM users WHERE deleted_at IS NULL AND (email=$1 OR phone=$2) LIMIT 1`,
+    `SELECT 1 FROM users WHERE (email=$1 OR phone=$2) LIMIT 1`,
     [details.email, details.phone]
   );
   if (duplicate.rowCount) throw new ConflictError('An account already uses that email address or phone number.');

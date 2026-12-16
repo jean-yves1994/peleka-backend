@@ -17,7 +17,7 @@ exports.PATCH = withHandler(async (request, { params }) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) throw new BadRequestError('Enter a valid email address.');
   if (phone.length < 6 || phone.length > 32 || !/^\+?[0-9\s\-()]+$/.test(phone)) throw new BadRequestError('Enter a valid phone number.');
   const duplicate = await query(
-    `SELECT 1 FROM users WHERE id <> $1 AND deleted_at IS NULL AND (email=$2 OR phone=$3) LIMIT 1`,
+    `SELECT 1 FROM users WHERE id <> $1 AND (email=$2 OR phone=$3) LIMIT 1`,
     [params.id, email, phone]
   );
   if (duplicate.rowCount) throw new ConflictError('Another account already uses that email address or phone number.');
