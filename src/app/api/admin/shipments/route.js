@@ -6,7 +6,7 @@ const { withHandler } = require('@/lib/route-helpers');
 
 exports.dynamic = 'force-dynamic';
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  const actor = await requireRole(request, ['admin','dispatcher']);
   const { page, pageSize, offset, q, sortCol, sortDir } = parseListParams(request);
   const url = new URL(request.url);
   const status = url.searchParams.get('status');
@@ -22,7 +22,7 @@ exports.GET = withHandler(async (request) => {
   if (to) { params.push(to); filters.push(`s.created_at < $${params.length}::date + INTERVAL '1 day'`); }
   if (q) { params.push(`%${q}%`); filters.push(`(s.tracking_number ILIKE $${params.length} OR s.sender_name ILIKE $${params.length} OR s.recipient_name ILIKE $${params.length})`); }
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-  const allowed = new Set(['created_at','total_price','distance_km','status']);
+  const allowed = new Set(actor.role === 'admin' ? ['created_at','total_price','distance_km','status'] : ['created_at','distance_km','status']);
   const orderBy = allowed.has(sortCol) ? sortCol : 'created_at';
   const listParams = [...params, pageSize, offset];
   const { rows } = await query(
@@ -34,5 +34,6 @@ exports.GET = withHandler(async (request) => {
        LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`, listParams
   );
   const { rows: [{ count }] } = await query(`SELECT COUNT(*)::int AS count FROM shipments s ${where}`, params);
-  return paginated(rows, { page, pageSize, total: count });
+  const safeRows = actor.role === 'dispatcher' ? rows.map(({ base_fare, distance_fee, weight_fee, time_fee, surge_multiplier, discount_amount, discount_code, tax_amount, subtotal, total_price, currency, rider_earnings, parcel_declared_value, ...safe }) => safe) : rows;
+  return paginated(safeRows, { page, pageSize, total: count });
 });

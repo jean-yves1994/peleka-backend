@@ -61,7 +61,7 @@ exports.PATCH = withHandler(async (request, { params }) => {
 });
 
 exports.GET = withHandler(async (request, { params }) => {
-  await requireRole(request, ['admin', 'dispatcher']);
+  await requireRole(request, ['admin']);
   const { rows } = await query(
     `SELECT id, email, phone, full_name, role, status,
             customer_type, contract_customer, credit_limit, outstanding_balance,
