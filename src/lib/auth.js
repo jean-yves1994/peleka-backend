@@ -20,12 +20,12 @@ async function requireAuth(request, options = {}) {
   const payload = verifyAccessToken(token);
   if (payload.typ !== 'access') throw new UnauthorizedError('Wrong token type');
   const { rows } = await query(
-    \`SELECT id, email, phone, full_name, role, status, avatar_url, created_at,
+    `SELECT id, email, phone, full_name, role, status, avatar_url, created_at,
               customer_type, contract_customer, credit_limit, outstanding_balance,
               must_change_password,
             EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = users.id) AS is_customer,
             EXISTS (SELECT 1 FROM rider_profiles rp WHERE rp.user_id = users.id) AS is_rider
-       FROM users WHERE id = $1 AND deleted_at IS NULL\`,
+       FROM users WHERE id = $1 AND deleted_at IS NULL`,
     [payload.sub]
   );
   const user = rows[0];
@@ -49,7 +49,7 @@ async function requireRole(request, allowed) {
   for (const role of roles) {
     if (effective.has(role)) return user;
   }
-  throw new ForbiddenError(\`Requires one of roles: \${roles.join(', ')}\`);
+  throw new ForbiddenError(`Requires one of roles: ${roles.join(', ')}`);
 }
 
 module.exports = { requireAuth, requireRole, extractBearer };

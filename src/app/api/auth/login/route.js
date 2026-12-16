@@ -12,11 +12,11 @@ const { normalizePhone } = require("@/lib/otp");
 exports.dynamic = "force-dynamic";
 
 exports.POST = withHandler(async (request) => {
-  rateLimit(\`login:\${getClientIp(request) || "unknown"}\`, { max: 20, windowMs: 60_000 });
+  rateLimit(`login:${getClientIp(request) || "unknown"}`, { max: 20, windowMs: 60_000 });
   const body = loginSchema.parse(await readJson(request));
   const phone = body.phone ? normalizePhone(body.phone) : null;
   const { rows } = await query(
-    \`SELECT id, email, phone, full_name, role, status, customer_type,
+    `SELECT id, email, phone, full_name, role, status, customer_type,
               contract_customer, credit_limit, outstanding_balance,
               must_change_password,
               EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = users.id) AS is_customer,
@@ -24,7 +24,7 @@ exports.POST = withHandler(async (request) => {
               password_hash
        FROM users
       WHERE (($1::citext IS NOT NULL AND email = $1) OR ($2::text IS NOT NULL AND phone = $2))
-        AND deleted_at IS NULL LIMIT 1\`,
+        AND deleted_at IS NULL LIMIT 1`,
     [body.email || null, phone]
   );
   const user = rows[0];
@@ -38,11 +38,11 @@ exports.POST = withHandler(async (request) => {
   const { token: refresh_token, jti } = signRefreshToken(user);
   const expires_at = new Date(Date.now() + ttlToSeconds(REFRESH_TTL) * 1000);
   await query(
-    \`INSERT INTO refresh_tokens (user_id, token_hash, user_agent, ip_address, expires_at)
-     VALUES ($1,$2,$3,$4,$5)\`,
+    `INSERT INTO refresh_tokens (user_id, token_hash, user_agent, ip_address, expires_at)
+     VALUES ($1,$2,$3,$4,$5)`,
     [user.id, hashToken(jti), request.headers.get("user-agent") || null, getClientIp(request), expires_at]
   );
-  await query(\`UPDATE users SET last_login_at = NOW() WHERE id = $1\`, [user.id]);
+  await query(`UPDATE users SET last_login_at = NOW() WHERE id = $1`, [user.id]);
   await logAudit({
     request, actor: { id: user.id, role: user.role }, action: "auth.login",
     entityType: "user", entityId: user.id, data: { via: body.email ? "email" : "phone" }

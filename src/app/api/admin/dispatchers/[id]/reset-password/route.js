@@ -15,15 +15,15 @@ exports.POST = withHandler(async (request, { params }) => {
   const password_hash = await hashPassword(body.password);
   const user = await withTransaction(async (client) => {
     const { rows: [found] } = await client.query(
-      \`SELECT id, full_name FROM users WHERE id=$1 AND role='dispatcher' AND deleted_at IS NULL FOR UPDATE\`,
+      `SELECT id, full_name FROM users WHERE id=$1 AND role='dispatcher' AND deleted_at IS NULL FOR UPDATE`,
       [params.id]
     );
     if (!found) throw new NotFoundError('Dispatch account not found.');
     await client.query(
-      \`UPDATE users SET password_hash=$1, must_change_password=TRUE, updated_at=NOW() WHERE id=$2\`,
+      `UPDATE users SET password_hash=$1, must_change_password=TRUE, updated_at=NOW() WHERE id=$2`,
       [password_hash, params.id]
     );
-    await client.query(\`UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL\`, [params.id]);
+    await client.query(`UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL`, [params.id]);
     return found;
   });
   await logAudit({ request, actor: admin, action: 'dispatcher.password_reset', entityType: 'user', entityId: user.id });

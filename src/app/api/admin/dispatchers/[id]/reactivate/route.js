@@ -9,9 +9,9 @@ exports.dynamic = 'force-dynamic';
 exports.POST = withHandler(async (request, { params }) => {
   const admin = await requireRole(request, ['admin']);
   const { rows: [user] } = await query(
-    \`UPDATE users SET status='active', updated_at=NOW()
+    `UPDATE users SET status='active', updated_at=NOW()
       WHERE id=$1 AND role='dispatcher' AND status='suspended' AND deleted_at IS NULL
-      RETURNING id, full_name, email, phone, role, status, must_change_password\`,
+      RETURNING id, full_name, email, phone, role, status, must_change_password`,
     [params.id]
   );
   if (!user) throw new NotFoundError('Suspended Dispatch account not found.');
