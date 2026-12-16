@@ -30,7 +30,7 @@ exports.POST = withHandler(async (request) => {
   return created(r);
 });
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const { rows } = await query(`SELECT * FROM route_prices ORDER BY origin_city, destination_city`);
   return ok(rows);
 });

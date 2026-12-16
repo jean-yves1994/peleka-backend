@@ -9,7 +9,7 @@ const { logAudit } = require('@/lib/audit');
 
 exports.dynamic = 'force-dynamic';
 exports.GET = withHandler(async (request, { params }) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const { rows } = await query(`SELECT * FROM pricing_configs WHERE id=$1`, [params.id]);
   if (!rows[0]) throw new NotFoundError('Pricing config not found');
   const { price_per_kg, free_km, ...publicConfig } = rows[0];
