@@ -22,7 +22,7 @@ async function requireAuth(request, options = {}) {
   const { rows } = await query(
     `SELECT id, email, phone, full_name, role, status, avatar_url, created_at,
               customer_type, contract_customer, credit_limit, outstanding_balance,
-              must_change_password,
+              must_change_password, session_version,
             EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = users.id) AS is_customer,
             EXISTS (SELECT 1 FROM rider_profiles rp WHERE rp.user_id = users.id) AS is_rider
        FROM users WHERE id = $1 AND deleted_at IS NULL`,
@@ -30,6 +30,7 @@ async function requireAuth(request, options = {}) {
   );
   const user = rows[0];
   if (!user) throw new UnauthorizedError('User not found');
+  if (Number(payload.ver || 0) !== Number(user.session_version || 0)) throw new UnauthorizedError('Session has been revoked');
   if (user.status === 'suspended') throw new ForbiddenError('Account suspended');
   if (user.status !== 'active') throw new UnauthorizedError('Account not active');
   if (user.must_change_password && !options.allowPasswordChange) {

@@ -18,7 +18,7 @@ exports.POST = withHandler(async (request) => {
   const { rows } = await query(
     `SELECT id, email, phone, full_name, role, status, customer_type,
               contract_customer, credit_limit, outstanding_balance,
-              must_change_password,
+              must_change_password, session_version,
               EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = users.id) AS is_customer,
               EXISTS (SELECT 1 FROM rider_profiles rp WHERE rp.user_id = users.id) AS is_rider,
               password_hash

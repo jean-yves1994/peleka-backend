@@ -10,7 +10,7 @@ const REFRESH_TTL    = process.env.JWT_REFRESH_TTL || '30d';
 
 function signAccessToken(user) {
   return jwt.sign(
-    { sub: user.id, role: user.role, email: user.email, typ: 'access' },
+    { sub: user.id, role: user.role, email: user.email, ver: Number(user.session_version || 0), typ: 'access' },
     ACCESS_SECRET,
     { expiresIn: ACCESS_TTL, issuer: 'peleka', audience: 'peleka-clients' }
   );

@@ -20,7 +20,7 @@ exports.POST = withHandler(async (request, { params }) => {
     );
     if (!found) throw new NotFoundError('Dispatch account not found.');
     await client.query(
-      `UPDATE users SET password_hash=$1, must_change_password=TRUE, updated_at=NOW() WHERE id=$2`,
+      `UPDATE users SET password_hash=$1, must_change_password=TRUE, session_version=session_version+1, updated_at=NOW() WHERE id=$2`,
       [password_hash, params.id]
     );
     await client.query(`UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL`, [params.id]);

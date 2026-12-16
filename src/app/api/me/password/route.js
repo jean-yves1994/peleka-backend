@@ -18,7 +18,7 @@ exports.POST = withHandler(async (request) => {
   }
   const password_hash = await hashPassword(body.new_password);
   await query(
-    `UPDATE users SET password_hash=$1, must_change_password=FALSE, updated_at=NOW() WHERE id=$2`,
+    `UPDATE users SET password_hash=$1, must_change_password=FALSE, session_version=session_version+1, updated_at=NOW() WHERE id=$2`,
     [password_hash, user.id]
   );
   await query(`UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL`, [user.id]);

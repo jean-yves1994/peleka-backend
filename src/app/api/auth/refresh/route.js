@@ -13,7 +13,7 @@ exports.POST = withHandler(async (request) => {
   if (payload.typ !== 'refresh') throw new UnauthorizedError('Wrong token type');
   const jtiHash = hashToken(payload.jti);
   const existing = await query(
-    `SELECT rt.id, rt.revoked_at, rt.expires_at, u.id AS user_id, u.email, u.role, u.status
+    `SELECT rt.id, rt.revoked_at, rt.expires_at, u.id AS user_id, u.email, u.role, u.status, u.session_version
        FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id WHERE rt.token_hash = $1`,
     [jtiHash]
   );
@@ -23,7 +23,7 @@ exports.POST = withHandler(async (request) => {
   if (new Date(row.expires_at) < new Date()) throw new UnauthorizedError('Refresh token expired');
   if (row.status !== 'active') throw new UnauthorizedError('Account not active');
 
-  const user = { id: row.user_id, email: row.email, role: row.role };
+  const user = { id: row.user_id, email: row.email, role: row.role, session_version: row.session_version };
   const access_token = signAccessToken(user);
   const { token: new_refresh, jti: newJti } = signRefreshToken(user);
   const expires_at = new Date(Date.now() + ttlToSeconds(REFRESH_TTL) * 1000);

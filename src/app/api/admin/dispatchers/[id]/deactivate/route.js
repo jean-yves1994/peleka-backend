@@ -14,7 +14,7 @@ exports.POST = withHandler(async (request, { params }) => {
       [params.id]
     );
     if (!found) throw new NotFoundError('Dispatch account not found.');
-    await client.query(`UPDATE users SET status='suspended', updated_at=NOW() WHERE id=$1`, [params.id]);
+    await client.query(`UPDATE users SET status='suspended', session_version=session_version+1, updated_at=NOW() WHERE id=$1`, [params.id]);
     await client.query(`UPDATE refresh_tokens SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL`, [params.id]);
     return found;
   });
