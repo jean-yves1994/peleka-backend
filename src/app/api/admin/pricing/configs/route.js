@@ -74,7 +74,7 @@ exports.POST = withHandler(async (request) => {
 });
 
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const { rows } = await query(
     `SELECT * FROM pricing_configs ORDER BY is_active DESC, updated_at DESC`,
   );

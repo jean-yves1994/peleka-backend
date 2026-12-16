@@ -5,7 +5,7 @@ const { withHandler } = require('@/lib/route-helpers');
 
 exports.dynamic = 'force-dynamic';
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const url = new URL(request.url);
   const from = url.searchParams.get('from');
   const to = url.searchParams.get('to');

@@ -5,7 +5,7 @@ const { withHandler } = require('@/lib/route-helpers');
 
 exports.dynamic = 'force-dynamic';
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const url = new URL(request.url);
   const from = url.searchParams.get('from');
   const to = url.searchParams.get('to');
@@ -17,8 +17,7 @@ exports.GET = withHandler(async (request) => {
     `SELECT status::text AS status, COUNT(*)::int AS count FROM shipments ${where} GROUP BY status`, params
   );
   const { rows: [avg] } = await query(
-    `SELECT
-       AVG(EXTRACT(EPOCH FROM (delivered_at - assigned_at))/60)::numeric(10,2) AS avg_minutes_assigned_to_delivered,
+    `SELECT AVG(EXTRACT(EPOCH FROM (delivered_at - assigned_at))/60)::numeric(10,2) AS avg_minutes_assigned_to_delivered,
        AVG(EXTRACT(EPOCH FROM (delivered_at - picked_up_at))/60)::numeric(10,2) AS avg_minutes_pickup_to_delivered,
        AVG(distance_km)::numeric(10,2) AS avg_distance_km
      FROM shipments ${where ? where + ' AND ' : 'WHERE '} status='delivered'

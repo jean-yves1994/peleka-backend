@@ -20,7 +20,7 @@ exports.POST = withHandler(async (request) => {
   return created(d);
 });
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const { page, pageSize, offset } = parseListParams(request);
   const { rows } = await query(`SELECT * FROM discounts ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [pageSize, offset]);
   const { rows: [{ count }] } = await query(`SELECT COUNT(*)::int AS count FROM discounts`);

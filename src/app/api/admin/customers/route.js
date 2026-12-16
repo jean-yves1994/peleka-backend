@@ -6,7 +6,7 @@ const { withHandler } = require('@/lib/route-helpers');
 
 exports.dynamic = 'force-dynamic';
 exports.GET = withHandler(async (request) => {
-  await requireRole(request, ['admin','dispatcher']);
+  await requireRole(request, ['admin']);
   const { page, pageSize, offset, q } = parseListParams(request);
   const filters = [`u.role='customer'`, `u.deleted_at IS NULL`];
   const params = [];

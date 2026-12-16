@@ -7,7 +7,7 @@ const { withHandler } = require('@/lib/route-helpers');
 exports.dynamic = 'force-dynamic';
 
 exports.GET = withHandler(async (request, { params }) => {
-  await requireRole(request, ['admin', 'dispatcher']);
+  await requireRole(request, ['admin']);
 
   const { rows: [customer] } = await query(
     `SELECT id, email, phone, full_name, customer_type, contract_customer,
