@@ -14,7 +14,7 @@ exports.POST = withHandler(async (request) => {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   if (!email && !phone) throw new BadRequestError('Enter the employee account email or phone number.');
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new BadRequestError('Enter a valid email address.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestError('Enter a valid email address.');
   const match = await query(
     `SELECT id, full_name, email, phone, role, has_dispatch_access
        FROM users
@@ -28,6 +28,7 @@ exports.POST = withHandler(async (request) => {
   const found = match.rows[0];
   if (found.role !== 'customer') throw new ConflictError('Dispatch access can only be added to an existing customer account.');
   if (found.has_dispatch_access) throw new ConflictError('This account already has Dispatch access.');
+  if (found.status !== 'active') throw new ConflictError('Only active customer accounts can be granted Dispatch access.');
   const { rows: [user] } = await query(
     `UPDATE users
         SET has_dispatch_access=TRUE, session_version=session_version+1, updated_at=NOW()
