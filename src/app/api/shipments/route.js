@@ -1,6 +1,6 @@
 const { withTransaction, query } = require("@/lib/db");
 const { readJson, parseListParams } = require("@/lib/middleware");
-const { requireAuth } = require("@/lib/auth");
+const { requireAuth, hasDispatchAccess } = require("@/lib/auth");
 const { createShipmentSchema } = require("@/lib/validation");
 const { quoteShipment } = require("@/lib/pricing");
 const { created, paginated } = require("@/lib/response");
@@ -253,7 +253,7 @@ exports.GET = withHandler(async (request) => {
   const filters = [];
   const params = [];
 
-  if (user.is_customer || user.role === "customer") {
+  if ((user.is_customer || user.role === "customer") && !hasDispatchAccess(user)) {
     params.push(user.id);
     filters.push(`customer_id = $${params.length}`);
   }
