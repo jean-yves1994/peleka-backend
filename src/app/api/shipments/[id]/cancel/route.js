@@ -1,6 +1,6 @@
 const { withTransaction } = require("@/lib/db");
 const { readJson } = require("@/lib/middleware");
-const { requireAuth } = require("@/lib/auth");
+const { requireAuth, hasDispatchAccess } = require("@/lib/auth");
 const { cancelShipmentSchema } = require("@/lib/validation");
 const { ok } = require("@/lib/response");
 const {
@@ -35,8 +35,8 @@ exports.POST = withHandler(async (request, { params }) => {
     );
     const s = rows[0];
     if (!s) throw new NotFoundError("Shipment not found");
-    const isOwner = user.role === "customer" && s.customer_id === user.id;
-    const isAdmin = user.role === "admin" || user.role === "dispatcher";
+    const isOwner = !hasDispatchAccess(user) && user.role === "customer" && s.customer_id === user.id;
+    const isAdmin = user.role === "admin" || hasDispatchAccess(user);
     if (!isOwner && !isAdmin) throw new ForbiddenError();
     const allowed = isAdmin ? ADMIN_ALLOWED : CUSTOMER_ALLOWED;
     if (!allowed.has(s.status))
