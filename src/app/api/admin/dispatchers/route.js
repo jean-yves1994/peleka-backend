@@ -24,7 +24,7 @@ exports.GET = withHandler(async (request) => {
   const { page, pageSize, offset, q } = parseListParams(request);
   const url = new URL(request.url);
   const status = url.searchParams.get('status');
-  const filters = [`role='dispatcher'`, 'deleted_at IS NULL'];
+  const filters = [`(role='dispatcher' OR has_dispatch_access=TRUE)`, 'deleted_at IS NULL'];
   const params = [];
   if (status === 'active' || status === 'suspended') {
     params.push(status);
@@ -37,7 +37,7 @@ exports.GET = withHandler(async (request) => {
   const where = `WHERE ${filters.join(' AND ')}`;
   const listParams = [...params, pageSize, offset];
   const { rows } = await query(
-    `SELECT id, full_name, email, phone, role, status, must_change_password, created_at, last_login_at
+    `SELECT id, full_name, email, phone, role, status, has_dispatch_access, must_change_password, created_at, last_login_at
        FROM users ${where} ORDER BY created_at DESC
        LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
     listParams
