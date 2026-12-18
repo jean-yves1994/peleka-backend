@@ -1,5 +1,5 @@
 const { query } = require('@/lib/db');
-const { requireRole } = require('@/lib/auth');
+const { requireRole, hasDispatchAccess } = require('@/lib/auth');
 const { parseListParams } = require('@/lib/middleware');
 const { paginated } = require('@/lib/response');
 const { withHandler } = require('@/lib/route-helpers');
@@ -34,6 +34,6 @@ exports.GET = withHandler(async (request) => {
        LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`, listParams
   );
   const { rows: [{ count }] } = await query(`SELECT COUNT(*)::int AS count FROM shipments s ${where}`, params);
-  const safeRows = actor.role === 'dispatcher' ? rows.map(({ base_fare, distance_fee, weight_fee, time_fee, surge_multiplier, discount_amount, discount_code, tax_amount, subtotal, total_price, currency, rider_earnings, parcel_declared_value, ...safe }) => safe) : rows;
+  const safeRows = hasDispatchAccess(actor) ? rows.map(({ base_fare, distance_fee, weight_fee, time_fee, surge_multiplier, discount_amount, discount_code, tax_amount, subtotal, total_price, currency, rider_earnings, parcel_declared_value, ...safe }) => safe) : rows;
   return paginated(safeRows, { page, pageSize, total: count });
 });
