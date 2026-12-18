@@ -1,6 +1,6 @@
 const { withTransaction } = require('@/lib/db');
 const { readJson } = require('@/lib/middleware');
-const { requireAuth } = require('@/lib/auth');
+const { requireAuth, hasDispatchAccess } = require('@/lib/auth');
 const { shipmentStatusUpdateSchema } = require('@/lib/validation');
 const { ok } = require('@/lib/response');
 const { NotFoundError, ForbiddenError, ConflictError, BadRequestError } = require('@/lib/errors');
@@ -26,7 +26,7 @@ exports.PATCH = withHandler(async (request, { params }) => {
     const s = rows[0];
     if (!s) throw new NotFoundError('Shipment not found');
     const isAssignedRider = user.role === 'rider' && s.rider_id === user.id;
-    const isAdmin = user.role === 'admin' || user.role === 'dispatcher';
+    const isAdmin = user.role === 'admin' || hasDispatchAccess(user);
     if (!isAssignedRider && !isAdmin) throw new ForbiddenError('Only the assigned rider or an admin can update status');
     const allowed = TRANSITIONS[s.status];
     if (!allowed || !allowed.has(body.status)) throw new ConflictError(`Illegal transition: ${s.status} → ${body.status}`);
