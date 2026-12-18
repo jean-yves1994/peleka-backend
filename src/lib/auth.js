@@ -1,6 +1,6 @@
 /**
  * Authentication and role guards.
- * Dispatchers are deliberately NOT treated as administrators.
+ * Dispatch access is additive: it never grants administrator privileges.
  */
 const { verifyAccessToken } = require('./jwt');
 const { query } = require('./db');
@@ -22,7 +22,7 @@ async function requireAuth(request, options = {}) {
   const { rows } = await query(
     `SELECT id, email, phone, full_name, role, status, avatar_url, created_at,
               customer_type, contract_customer, credit_limit, outstanding_balance,
-              must_change_password, session_version,
+              must_change_password, session_version, has_dispatch_access,
             EXISTS (SELECT 1 FROM customer_profiles cp WHERE cp.user_id = users.id) AS is_customer,
             EXISTS (SELECT 1 FROM rider_profiles rp WHERE rp.user_id = users.id) AS is_rider
        FROM users WHERE id = $1 AND deleted_at IS NULL`,
@@ -39,12 +39,16 @@ async function requireAuth(request, options = {}) {
   return user;
 }
 
+function hasDispatchAccess(user) {
+  return user?.role === 'dispatcher' || user?.has_dispatch_access === true;
+}
+
 async function requireRole(request, allowed) {
   const user = await requireAuth(request);
   const roles = Array.isArray(allowed) ? allowed : [allowed];
   const effective = new Set();
   if (user.role === 'admin') effective.add('admin');
-  if (user.role === 'dispatcher') effective.add('dispatcher');
+  if (hasDispatchAccess(user)) effective.add('dispatcher');
   if (user.is_customer || user.role === 'customer') effective.add('customer');
   if (user.is_rider || user.role === 'rider') effective.add('rider');
   for (const role of roles) {
@@ -53,4 +57,4 @@ async function requireRole(request, allowed) {
   throw new ForbiddenError(`Requires one of roles: ${roles.join(', ')}`);
 }
 
-module.exports = { requireAuth, requireRole, extractBearer };
+module.exports = { requireAuth, requireRole, extractBearer, hasDispatchAccess };
