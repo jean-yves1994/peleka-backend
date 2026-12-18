@@ -1,5 +1,5 @@
 const { query } = require('@/lib/db');
-const { requireAuth } = require('@/lib/auth');
+const { requireAuth, hasDispatchAccess } = require('@/lib/auth');
 const { ok } = require('@/lib/response');
 const { NotFoundError, ForbiddenError } = require('@/lib/errors');
 const { withHandler } = require('@/lib/route-helpers');
@@ -11,10 +11,11 @@ exports.GET = withHandler(async (request, { params }) => {
   const { rows } = await query(`SELECT * FROM shipments WHERE id=$1`, [params.id]);
   const shipment = rows[0];
   if (!shipment) throw new NotFoundError('Shipment not found');
-  const isOwner = user.role === 'customer' && shipment.customer_id === user.id;
+  const isDispatcher = hasDispatchAccess(user);
+  const isOwner = !isDispatcher && user.role === 'customer' && shipment.customer_id === user.id;
   const isAssigned = user.role === 'rider' && shipment.rider_id === user.id;
   const isAdmin = user.role === 'admin';
-  const isDispatcher = user.role === 'dispatcher';
+  
   if (!isOwner && !isAssigned && !isAdmin && !isDispatcher) throw new ForbiddenError();
 
   const [history, proofs, rating, payments, customer] = await Promise.all([
