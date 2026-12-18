@@ -14,7 +14,7 @@ exports.POST = withHandler(async (request) => {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   if (!email && !phone) throw new BadRequestError('Enter the employee account email or phone number.');
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new BadRequestError('Enter a valid email address.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestError('Enter a valid email address.');
   const match = await query(
     `SELECT id, full_name, email, phone, role, status, has_dispatch_access
        FROM users
